@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>暗算クイズ</title>
+
+<!-- Google AdSense -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8398161859137802"
+     crossorigin="anonymous"></script>
+
+<style>
+body{
+  margin:0;
+  font-family:"Yu Gothic",sans-serif;
+  background:#f2fbff;
+  color:#333;
+}
+
+header{
+  background:#1565c0;
+  color:white;
+  text-align:center;
+  padding:20px;
+}
+
+.layout{
+  display:grid;
+  grid-template-columns:180px 1fr 180px;
+  gap:20px;
+  max-width:1400px;
+  margin:20px auto;
+  padding:0 12px;
+}
+
+.ad{
+  background:white;
+  border-radius:12px;
+  padding:10px;
+  min-height:300px;
+  box-shadow:0 2px 10px rgba(0,0,0,0.12);
+}
+
+main{
+  background:white;
+  border-radius:16px;
+  padding:24px;
+  box-shadow:0 4px 12px rgba(0,0,0,0.15);
+}
+
+.topbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-bottom:20px;
+}
+
+.status{
+  font-weight:bold;
+}
+
+select{
+  padding:10px;
+  border-radius:8px;
+  font-size:16px;
+}
+
+.question{
+  font-size:42px;
+  text-align:center;
+  margin:40px 0;
+  font-weight:bold;
+  color:#1565c0;
+}
+
+.choices{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+}
+
+button{
+  border:none;
+  border-radius:12px;
+  padding:16px;
+  font-size:20px;
+  cursor:pointer;
+  transition:0.2s;
+}
+
+.choice-btn{
+  background:#d9efff;
+}
+
+.choice-btn:hover{
+  background:#b7ddff;
+}
+
+.correct{
+  background:#7bd389 !important;
+}
+
+.wrong{
+  background:#ff8a80 !important;
+}
+
+.result{
+  margin-top:20px;
+  text-align:center;
+  font-size:24px;
+  font-weight:bold;
+  min-height:40px;
+}
+
+.next-btn,
+.restart-btn,
+.start-btn{
+  margin-top:20px;
+  width:100%;
+  background:#1565c0;
+  color:white;
+}
+
+.final{
+  text-align:center;
+  font-size:30px;
+  line-height:1.8;
+}
+
+.timer{
+  font-size:22px;
+  color:#d32f2f;
+  font-weight:bold;
+}
+
+@media(max-width:900px){
+
+  .layout{
+    grid-template-columns:1fr;
+  }
+
+  .choices{
+    grid-template-columns:1fr;
+  }
+
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>暗算クイズ</h1>
+  <p>計算して正しい答えを選ぼう！</p>
+</header>
+
+<div class="layout">
+
+  <!-- 左広告 -->
+  <aside class="ad">
+
+    <!-- チェス -->
+    <ins class="adsbygoogle"
+         style="display:block"
+         data-ad-client="ca-pub-8398161859137802"
+         data-ad-slot="5599163841"
+         data-ad-format="auto"
+         data-full-width-responsive="true"></ins>
+
+  </aside>
+
+  <main>
+
+    <div class="topbar">
+
+      <div>
+        問題数：
+        <select id="questionCount">
+          <option value="10">10問</option>
+          <option value="20">20問</option>
+          <option value="30" selected>30問</option>
+        </select>
+      </div>
+
+      <div class="status" id="status">
+        スタートしてください
+      </div>
+
+      <div class="timer" id="timer">
+        60
+      </div>
+
+    </div>
+
+    <button class="start-btn" id="startBtn">
+      クイズ開始
+    </button>
+
+    <div id="quizArea" style="display:none;">
+
+      <div class="question" id="question"></div>
+
+      <div class="choices" id="choices"></div>
+
+      <div class="result" id="result"></div>
+
+      <button class="next-btn" id="nextBtn">
+        次の問題へ
+      </button>
+
+      <button class="restart-btn" id="restartBtn">
+        もう一度遊ぶ
+      </button>
+
+    </div>
+
+  </main>
+
+  <!-- 右広告 -->
+  <aside class="ad">
+
+    <!-- チェス -->
+    <ins class="adsbygoogle"
+         style="display:block"
+         data-ad-client="ca-pub-8398161859137802"
+         data-ad-slot="5599163841"
+         data-ad-format="auto"
+         data-full-width-responsive="true"></ins>
+
+  </aside>
+
+</div>
+
+<script>
+(adsbygoogle = window.adsbygoogle || []).push({});
+(adsbygoogle = window.adsbygoogle || []).push({});
+</script>
+
+<script>
+
+let quizzes = [];
+let currentQuiz = 0;
+let score = 0;
+let answered = false;
+let timer = 60;
+let timerInterval;
+
+const startBtn = document.getElementById("startBtn");
+const quizArea = document.getElementById("quizArea");
+const questionEl = document.getElementById("question");
+const choicesEl = document.getElementById("choices");
+const resultEl = document.getElementById("result");
+const nextBtn = document.getElementById("nextBtn");
+const restartBtn = document.getElementById("restartBtn");
+const statusEl = document.getElementById("status");
+const timerEl = document.getElementById("timer");
+
+function shuffle(array){
+  return array.sort(()=>Math.random()-0.5);
+}
+
+function generateQuestion(){
+
+  const operators = ["+","-","×"];
+  const op = operators[Math.floor(Math.random()*operators.length)];
+
+  let a,b,answer;
+
+  if(op === "+"){
+    a = Math.floor(Math.random()*90)+10;
+    b = Math.floor(Math.random()*90)+10;
+    answer = a + b;
+  }
+
+  if(op === "-"){
+    a = Math.floor(Math.random()*90)+10;
+    b = Math.floor(Math.random()*90)+10;
+
+    if(b>a){
+      [a,b] = [b,a];
+    }
+
+    answer = a - b;
+  }
+
+  if(op === "×"){
+    a = Math.floor(Math.random()*20)+1;
+    b = Math.floor(Math.random()*20)+1;
+    answer = a * b;
+  }
+
+  let choices = [answer];
+
+  while(choices.length < 4){
+
+    const fake =
+      answer + Math.floor(Math.random()*20)-10;
+
+    if(!choices.includes(fake) && fake >= 0){
+      choices.push(fake);
+    }
+
+  }
+
+  return {
+    question:`${a} ${op} ${b}`,
+    answer:answer,
+    choices:shuffle(choices)
+  };
+
+}
+
+startBtn.onclick = ()=>{
+
+  const count =
+    Number(document.getElementById("questionCount").value);
+
+  quizzes = [];
+
+  for(let i=0;i<count;i++){
+    quizzes.push(generateQuestion());
+  }
+
+  currentQuiz = 0;
+  score = 0;
+  timer = 60;
+
+  startBtn.style.display = "none";
+  quizArea.style.display = "block";
+
+  startTimer();
+
+  loadQuiz();
+
+};
+
+function startTimer(){
+
+  timerEl.textContent = timer;
+
+  timerInterval = setInterval(()=>{
+
+    timer--;
+
+    timerEl.textContent = timer;
+
+    if(timer <= 0){
+
+      clearInterval(timerInterval);
+
+      showFinal();
+
+    }
+
+  },1000);
+
+}
+
+function loadQuiz(){
+
+  answered = false;
+
+  resultEl.textContent = "";
+
+  nextBtn.style.display = "none";
+
+  choicesEl.innerHTML = "";
+
+  const quiz = quizzes[currentQuiz];
+
+  statusEl.textContent =
+    `第${currentQuiz+1}問 / ${quizzes.length}問 ｜ 正解 ${score}`;
+
+  questionEl.textContent =
+    quiz.question;
+
+  quiz.choices.forEach(choice=>{
+
+    const btn =
+      document.createElement("button");
+
+    btn.textContent = choice;
+
+    btn.className = "choice-btn";
+
+    btn.onclick = ()=>checkAnswer(btn,choice);
+
+    choicesEl.appendChild(btn);
+
+  });
+
+}
+
+function checkAnswer(button,selected){
+
+  if(answered) return;
+
+  answered = true;
+
+  const correctAnswer =
+    quizzes[currentQuiz].answer;
+
+  const buttons =
+    choicesEl.querySelectorAll("button");
+
+  buttons.forEach(btn=>{
+
+    if(Number(btn.textContent)===correctAnswer){
+
+      btn.classList.add("correct");
+
+    }
+
+  });
+
+  if(selected===correctAnswer){
+
+    score++;
+
+    button.classList.add("correct");
+
+    resultEl.textContent = "正解！";
+
+  }else{
+
+    button.classList.add("wrong");
+
+    resultEl.textContent =
+      `不正解！ 正解は ${correctAnswer}`;
+
+  }
+
+  nextBtn.style.display = "block";
+
+}
+
+nextBtn.onclick = ()=>{
+
+  currentQuiz++;
+
+  if(currentQuiz < quizzes.length){
+
+    loadQuiz();
+
+  }else{
+
+    showFinal();
+
+  }
+
+};
+
+restartBtn.onclick = ()=>{
+
+  location.reload();
+
+};
+
+function showFinal(){
+
+  clearInterval(timerInterval);
+
+  questionEl.innerHTML = `
+    <div class="final">
+      クイズ終了！<br>
+      ${quizzes.length}問中 ${score}問正解！<br><br>
+      ${
+        score === quizzes.length
+        ? "暗算マスター！"
+        : score >= quizzes.length*0.7
+        ? "かなり速い！"
+        : "もう一回挑戦しよう！"
+      }
+    </div>
+  `;
+
+  choicesEl.innerHTML = "";
+
+  resultEl.textContent = "";
+
+  nextBtn.style.display = "none";
+
+  restartBtn.style.display = "block";
+
+  statusEl.textContent = "終了";
+
+}
+
+</script>
+
+</body>
+</html>
